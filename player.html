@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple HTML Movie Player</title>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --panel: #161b22;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2ea043;
+      --accent-2: #3fb950;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Segoe UI, Tahoma, sans-serif;
+      background: radial-gradient(circle at top left, #1b2230 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .wrap {
+      width: min(1100px, 100%);
+      background: color-mix(in srgb, var(--panel) 90%, black 10%);
+      border: 1px solid #30363d;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    video {
+      width: 100%;
+      max-height: 70vh;
+      border-radius: 10px;
+      background: #000;
+      display: block;
+    }
+
+    .controls {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, input[type="file"], select {
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 14px;
+    }
+
+    button:hover { border-color: var(--accent); cursor: pointer; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-2);
+    }
+
+    .time {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 110px;
+      text-align: right;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grow { flex: 1; min-width: 220px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <video id="video" controls preload="metadata"></video>
+
+    <div class="controls">
+      <div class="row">
+        <input id="videoFile" type="file" accept="video/*" class="grow" />
+        <input id="subtitleFile" type="file" accept=".srt,.vtt,text/vtt,text/plain" class="grow" />
+      </div>
+
+      <div class="row">
+        <button id="playBtn">Play</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="rewindBtn">-10s</button>
+        <button id="forwardBtn">+10s</button>
+        <button id="miniBtn">Mini Mode</button>
+        <select id="speedSel" title="Playback speed">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+        <span class="time" id="timeLabel">00:00 / 00:00</span>
+      </div>
+
+      <input id="seek" type="range" min="0" max="100" step="0.1" value="0" />
+      <div class="hint">Pick a video file from youtube_movie_download/downloads. Optional: pick .srt subtitle file too.</div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const videoFile = document.getElementById('videoFile');
+    const subtitleFile = document.getElementById('subtitleFile');
+    const playBtn = document.getElementById('playBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const rewindBtn = document.getElementById('rewindBtn');
+    const forwardBtn = document.getElementById('forwardBtn');
+    const miniBtn = document.getElementById('miniBtn');
+    const speedSel = document.getElementById('speedSel');
+    const seek = document.getElementById('seek');
+    const timeLabel = document.getElementById('timeLabel');
+
+    let subtitleTrackUrl = null;
+
+    function fmtTime(seconds) {
+      if (!Number.isFinite(seconds)) return '00:00';
+      const s = Math.max(0, Math.floor(seconds));
+      const m = Math.floor(s / 60);
+      const ss = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+    }
+
+    function updateTime() {
+      const cur = video.currentTime || 0;
+      const dur = video.duration || 0;
+      timeLabel.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      if (dur > 0) {
+        seek.value = String((cur / dur) * 100);
+      }
+    }
+
+    function clearTracks() {
+      const tracks = [...video.querySelectorAll('track')];
+      tracks.forEach(t => t.remove());
+      if (subtitleTrackUrl) {
+        URL.revokeObjectURL(subtitleTrackUrl);
+        subtitleTrackUrl = null;
+      }
+    }
+
+    function srtToVtt(srtText) {
+      const body = srtText
+        .replace(/\r+/g, '')
+        .replace(/^\s*\d+\s*$/gm, '')
+        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+      return 'WEBVTT\n\n' + body.trim() + '\n';
+    }
+
+    videoFile.addEventListener('change', () => {
+      const file = videoFile.files && videoFile.files[0];
+      if (!file) return;
+      clearTracks();
+      const url = URL.createObjectURL(file);
+      video.src = url;
+      video.load();
+      video.play().catch(() => {});
+    });
+
+    subtitleFile.addEventListener('change', async () => {
+      const file = subtitleFile.files && subtitleFile.files[0];
+      if (!file) return;
+
+      clearTracks();
+
+      let text = await file.text();
+      let vttText = text;
+      const isSrt = file.name.toLowerCase().endsWith('.srt');
+      if (isSrt) {
+        vttText = srtToVtt(text);
+      }
+
+      subtitleTrackUrl = URL.createObjectURL(new Blob([vttText], { type: 'text/vtt' }));
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = 'Subtitles';
+      track.srclang = 'en';
+      track.src = subtitleTrackUrl;
+      track.default = true;
+      video.appendChild(track);
+      track.addEventListener('load', () => {
+        track.mode = 'showing';
+      });
+    });
+
+    playBtn.addEventListener('click', () => video.play());
+    pauseBtn.addEventListener('click', () => video.pause());
+    rewindBtn.addEventListener('click', () => {
+      video.currentTime = Math.max(0, (video.currentTime || 0) - 10);
+    });
+    forwardBtn.addEventListener('click', () => {
+      video.currentTime = Math.min(video.duration || Infinity, (video.currentTime || 0) + 10);
+    });
+
+    miniBtn.addEventListener('click', async () => {
+      if (!document.pictureInPictureEnabled) {
+        alert('Mini Mode is not supported in this browser.');
+        return;
+      }
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          await video.requestPictureInPicture();
+        }
+      } catch {
+        alert('Could not enter Mini Mode. Start video playback first, then try again.');
+      }
+    });
+
+    speedSel.addEventListener('change', () => {
+      video.playbackRate = Number(speedSel.value);
+    });
+
+    seek.addEventListener('input', () => {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+      video.currentTime = (Number(seek.value) / 100) * video.duration;
+    });
+
+    video.addEventListener('timeupdate', updateTime);
+    video.addEventListener('loadedmetadata', updateTime);
+    video.addEventListener('durationchange', updateTime);
+  </script>
+</body>
+</html>
