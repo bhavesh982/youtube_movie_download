@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Download Frontend</title>
+  <style>
+    :root {
+      --bg: #f7f4ed;
+      --surface: #ffffff;
+      --surface-2: #f0f5f3;
+      --border: #d8ded9;
+      --text: #1d2523;
+      --muted: #62706c;
+      --accent: #0f766e;
+      --accent-dark: #0a5f58;
+      --danger: #b42318;
+      --shadow: 0 16px 40px rgba(20, 40, 34, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    main {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 2.4vw, 2rem);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: right;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 380px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-weight: 650;
+      font-size: 0.92rem;
+    }
+
+    input[type="url"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      background: #fff;
+      font: inherit;
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    input[type="url"]:focus,
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .checkline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .checkline input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button,
+    .button-link {
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      min-height: 40px;
+      padding: 9px 13px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    button:hover,
+    .button-link:hover {
+      background: var(--accent-dark);
+    }
+
+    button.secondary,
+    .button-link.secondary {
+      color: var(--accent-dark);
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    button.secondary:hover,
+    .button-link.secondary:hover {
+      background: #e3ece9;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .status {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 54px;
+      padding: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      overflow-wrap: anywhere;
+    }
+
+    .status.error {
+      color: var(--danger);
+      background: #fff4f2;
+      border-color: #f2b8b0;
+    }
+
+    .progress-wrap {
+      display: grid;
+      gap: 7px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #e5ebe8;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 180ms ease;
+    }
+
+    .terminal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: -6px;
+    }
+
+    .terminal-title {
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .terminal {
+      min-height: 230px;
+      max-height: 360px;
+      overflow: auto;
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #26332f;
+      background: #07110e;
+      color: #d8f8df;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: 0;
+    }
+
+    .file-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .file-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      background: #fff;
+    }
+
+    .file-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 650;
+    }
+
+    video {
+      width: 100%;
+      max-height: 420px;
+      display: none;
+      background: #111;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    textarea {
+      min-height: 360px;
+      resize: vertical;
+      line-height: 1.45;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92rem;
+    }
+
+    .empty {
+      min-height: 420px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      background: var(--surface-2);
+      text-align: center;
+      padding: 20px;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        width: min(100% - 24px, 680px);
+        padding: 18px 0;
+      }
+
+      .topbar,
+      .layout,
+      .grid-2 {
+        grid-template-columns: 1fr;
+        display: grid;
+      }
+
+      .note {
+        text-align: left;
+      }
+
+      .file-row,
+      .result-header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .actions {
+        width: 100%;
+      }
+
+      button,
+      .button-link {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <h1>YouTube Movie Downloader</h1>
+      <p class="note">Only download videos you are allowed to use.</p>
+    </div>
+
+    <div class="layout">
+      <section class="panel stack">
+        <label>
+          YouTube link
+          <input id="urlInput" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+        </label>
+
+        <div class="grid-2">
+          <label>
+            Captions
+            <select id="captionLang">
+              <option value="en" selected>English</option>
+              <option value="hi">Hindi</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="ja">Japanese</option>
+              <option value="ko">Korean</option>
+            </select>
+          </label>
+
+          <label>
+            Whisper model
+            <select id="whisperModel">
+              <option value="tiny">Tiny</option>
+              <option value="base">Base</option>
+              <option value="small" selected>Small</option>
+              <option value="medium">Medium</option>
+              <option value="large-v3">Large v3</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="checkline">
+          <input id="whisperFallback" type="checkbox" />
+          Use Whisper if captions are missing
+        </label>
+
+        <label>
+          Whisper language
+          <input id="whisperLanguage" type="text" placeholder="auto, en, hi..." />
+        </label>
+
+        <div class="actions">
+          <button id="downloadBtn">Download</button>
+          <button id="clearBtn" class="secondary" type="button">Clear</button>
+        </div>
+
+        <div id="status" class="status">Ready.</div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="progressLabel">Waiting</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track" aria-label="Download progress">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="terminal-head">
+          <span class="terminal-title">Raw Terminal</span>
+          <button id="copyLogBtn" class="secondary" type="button">Copy log</button>
+        </div>
+        <pre id="terminalLog" class="terminal">Ready.</pre>
+      </section>
+
+      <section class="panel">
+        <div class="result-header">
+          <h2>Output</h2>
+          <div class="actions">
+            <button id="copyBtn" class="secondary" type="button" disabled>Copy captions</button>
+            <button id="downloadEditedBtn" class="secondary" type="button" disabled>Download edited SRT</button>
+          </div>
+        </div>
+
+        <div id="emptyState" class="empty">Downloaded files and captions will appear here.</div>
+
+        <div id="resultArea" hidden>
+          <div id="fileList" class="file-list"></div>
+          <video id="videoPreview" controls preload="metadata"></video>
+          <label>
+            Captions
+            <textarea id="captionText" spellcheck="true"></textarea>
+          </label>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const captionLang = document.getElementById('captionLang');
+    const whisperFallback = document.getElementById('whisperFallback');
+    const whisperModel = document.getElementById('whisperModel');
+    const whisperLanguage = document.getElementById('whisperLanguage');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusBox = document.getElementById('status');
+    const progressLabel = document.getElementById('progressLabel');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressFill = document.getElementById('progressFill');
+    const terminalLog = document.getElementById('terminalLog');
+    const copyLogBtn = document.getElementById('copyLogBtn');
+    const emptyState = document.getElementById('emptyState');
+    const resultArea = document.getElementById('resultArea');
+    const fileList = document.getElementById('fileList');
+    const videoPreview = document.getElementById('videoPreview');
+    const captionText = document.getElementById('captionText');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadEditedBtn = document.getElementById('downloadEditedBtn');
+
+    let pollTimer = null;
+    let lastCaptionName = 'captions.srt';
+    let activeTrackUrl = null;
+
+    function setStatus(message, isError = false) {
+      statusBox.textContent = message;
+      statusBox.classList.toggle('error', isError);
+    }
+
+    function setBusy(isBusy) {
+      downloadBtn.disabled = isBusy;
+      downloadBtn.textContent = isBusy ? 'Downloading...' : 'Download';
+    }
+
+    function resetTerminal() {
+      terminalLog.textContent = 'Ready.';
+      progressLabel.textContent = 'Waiting';
+      progressPercent.textContent = '0%';
+      progressFill.style.width = '0%';
+    }
+
+    function resetOutput() {
+      fileList.replaceChildren();
+      captionText.value = '';
+      copyBtn.disabled = true;
+      downloadEditedBtn.disabled = true;
+      videoPreview.removeAttribute('src');
+      videoPreview.style.display = 'none';
+      clearVideoTracks();
+      resultArea.hidden = true;
+      emptyState.hidden = false;
+    }
+
+    function clearVideoTracks() {
+      [...videoPreview.querySelectorAll('track')].forEach((track) => track.remove());
+      if (activeTrackUrl) {
+        URL.revokeObjectURL(activeTrackUrl);
+        activeTrackUrl = null;
+      }
+    }
+
+    function srtToVtt(srtText) {
+      const body = srtText
+        .replace(/\r+/g, '')
+        .replace(/^\s*\d+\s*$/gm, '')
+        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+      return `WEBVTT\n\n${body.trim()}\n`;
+    }
+
+    function addCaptionTrack(text) {
+      clearVideoTracks();
+      if (!text.trim()) return;
+
+      const vttText = srtToVtt(text);
+      activeTrackUrl = URL.createObjectURL(new Blob([vttText], { type: 'text/vtt' }));
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = 'Captions';
+      track.srclang = captionLang.value || 'en';
+      track.src = activeTrackUrl;
+      track.default = true;
+      videoPreview.appendChild(track);
+      track.addEventListener('load', () => {
+        track.track.mode = 'showing';
+      });
+    }
+
+    function fileSize(bytes) {
+      if (!Number.isFinite(bytes)) return '';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      let value = bytes;
+      let idx = 0;
+      while (value >= 1024 && idx < units.length - 1) {
+        value /= 1024;
+        idx += 1;
+      }
+      return `${value.toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
+    }
+
+    function formatSpeed(bytesPerSecond) {
+      if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return '?/s';
+      return `${fileSize(bytesPerSecond)}/s`;
+    }
+
+    function formatEta(seconds) {
+      if (!Number.isFinite(seconds)) return 'ETA ?';
+      const safeSeconds = Math.max(0, Math.floor(seconds));
+      const mins = Math.floor(safeSeconds / 60);
+      const secs = safeSeconds % 60;
+      return `ETA ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function renderProgress(job) {
+      const progress = job.progress;
+      if (!progress) {
+        progressLabel.textContent = job.status === 'queued' ? 'Queued' : 'Waiting';
+        progressPercent.textContent = '0%';
+        progressFill.style.width = '0%';
+        return;
+      }
+
+      let percent = Number(progress.percent);
+      if (progress.status === 'finished') percent = 100;
+      const hasPercent = Number.isFinite(percent);
+      const clamped = hasPercent ? Math.max(0, Math.min(100, percent)) : 0;
+      progressFill.style.width = `${clamped}%`;
+      progressPercent.textContent = hasPercent ? `${clamped.toFixed(1)}%` : '?%';
+
+      const downloaded = fileSize(progress.downloadedBytes || 0);
+      const total = progress.totalBytes ? fileSize(progress.totalBytes) : '?';
+      const speed = formatSpeed(progress.speed);
+      const eta = formatEta(progress.eta);
+      progressLabel.textContent = `${downloaded} / ${total} at ${speed} ${eta}`;
+    }
+
+    function renderTerminal(job) {
+      const text = job.logText || (job.logs ? job.logs.join('\n') : '') || 'Waiting for output...';
+      if (terminalLog.textContent !== text) {
+        terminalLog.textContent = text;
+        terminalLog.scrollTop = terminalLog.scrollHeight;
+      }
+    }
+
+    function addFileRow(label, file) {
+      const row = document.createElement('div');
+      row.className = 'file-row';
+
+      const name = document.createElement('div');
+      name.className = 'file-name';
+      name.textContent = `${label}: ${file.name} ${fileSize(file.size)}`;
+      name.title = file.name;
+
+      const link = document.createElement('a');
+      link.className = 'button-link secondary';
+      link.href = file.url;
+      link.download = file.name;
+      link.textContent = 'Download';
+
+      row.append(name, link);
+      fileList.append(row);
+    }
+
+    function showResult(job) {
+      emptyState.hidden = true;
+      resultArea.hidden = false;
+      fileList.replaceChildren();
+
+      if (job.video) {
+        addFileRow('Video', job.video);
+        videoPreview.src = job.video.url;
+        videoPreview.style.display = 'block';
+      }
+
+      if (job.caption) {
+        addFileRow('Captions', job.caption);
+        lastCaptionName = job.caption.name || 'captions.srt';
+        captionText.value = job.caption.text || '';
+        copyBtn.disabled = !captionText.value.trim();
+        downloadEditedBtn.disabled = false;
+        addCaptionTrack(captionText.value);
+      } else {
+        captionText.value = '';
+        copyBtn.disabled = true;
+        downloadEditedBtn.disabled = true;
+        clearVideoTracks();
+      }
+    }
+
+    async function startDownload() {
+      const url = urlInput.value.trim();
+      if (!url) {
+        setStatus('Paste a YouTube link first.', true);
+        urlInput.focus();
+        return;
+      }
+
+      if (pollTimer) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+
+      resetOutput();
+      resetTerminal();
+      setBusy(true);
+      setStatus('Starting download...');
+      terminalLog.textContent = 'Starting...\n';
+
+      try {
+        const response = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            captionLang: captionLang.value,
+            whisperFallback: whisperFallback.checked,
+            whisperModel: whisperModel.value,
+            whisperLanguage: whisperLanguage.value.trim(),
+          }),
+        });
+
+        const job = await response.json();
+        if (!response.ok) {
+          throw new Error(job.error || 'Could not start download.');
+        }
+
+        renderProgress(job);
+        renderTerminal(job);
+        pollJob(job.id);
+        pollTimer = window.setInterval(() => pollJob(job.id), 1400);
+      } catch (error) {
+        setBusy(false);
+        setStatus(error.message || String(error), true);
+        terminalLog.textContent += `\nERROR: ${error.message || String(error)}`;
+      }
+    }
+
+    async function pollJob(jobId) {
+      try {
+        const response = await fetch(`/api/jobs/${jobId}`);
+        const job = await response.json();
+        if (!response.ok) {
+          throw new Error(job.error || 'Could not read job status.');
+        }
+
+        setStatus(job.message || job.status || 'Working...');
+        renderProgress(job);
+        renderTerminal(job);
+
+        if (job.status === 'done') {
+          window.clearInterval(pollTimer);
+          pollTimer = null;
+          setBusy(false);
+          showResult(job);
+        }
+
+        if (job.status === 'error') {
+          window.clearInterval(pollTimer);
+          pollTimer = null;
+          setBusy(false);
+          setStatus(job.message || 'Download failed.', true);
+          renderTerminal(job);
+        }
+      } catch (error) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+        setBusy(false);
+        setStatus(error.message || String(error), true);
+        terminalLog.textContent += `\nERROR: ${error.message || String(error)}`;
+      }
+    }
+
+    async function copyCaptions() {
+      const text = captionText.value;
+      if (!text.trim()) return;
+
+      await navigator.clipboard.writeText(text);
+      const oldText = copyBtn.textContent;
+      copyBtn.textContent = 'Copied';
+      window.setTimeout(() => {
+        copyBtn.textContent = oldText;
+      }, 1200);
+    }
+
+    function downloadEditedCaptions() {
+      const text = captionText.value;
+      const baseName = lastCaptionName.replace(/\.srt$/i, '');
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${baseName}.edited.srt`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    downloadBtn.addEventListener('click', startDownload);
+    clearBtn.addEventListener('click', () => {
+      if (pollTimer) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      setBusy(false);
+      setStatus('Ready.');
+      resetOutput();
+      resetTerminal();
+      urlInput.value = '';
+      urlInput.focus();
+    });
+    copyLogBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(terminalLog.textContent);
+      const oldText = copyLogBtn.textContent;
+      copyLogBtn.textContent = 'Copied';
+      window.setTimeout(() => {
+        copyLogBtn.textContent = oldText;
+      }, 1200);
+    });
+    copyBtn.addEventListener('click', copyCaptions);
+    downloadEditedBtn.addEventListener('click', downloadEditedCaptions);
+    captionText.addEventListener('input', () => {
+      copyBtn.disabled = !captionText.value.trim();
+      downloadEditedBtn.disabled = !captionText.value.trim();
+      addCaptionTrack(captionText.value);
+    });
+    urlInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        startDownload();
+      }
+    });
+  </script>
+</body>
+</html>

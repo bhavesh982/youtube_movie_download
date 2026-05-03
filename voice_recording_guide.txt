@@ -1,0 +1,59 @@
+==========================================================
+VOICE CLONING - RECORDING GUIDE
+==========================================================
+
+Read the paragraph below ALOUD in your phone's voice recorder
+or any audio recorder. Save the file as: my_voice.wav (or .mp3)
+Then place it at: voices/my_voice.wav
+
+----------------------------------------------------------
+RECORDING TIPS (read these BEFORE recording)
+----------------------------------------------------------
+
+1. ROOM: Quiet room. Close windows and doors. No fan, no AC,
+   no TV. Even small background noise hurts the clone.
+
+2. MIC DISTANCE: Hold the phone 6-8 inches (15-20 cm) from
+   your mouth. Not touching your face, not far away.
+
+3. ENERGY: Read it like you are narrating an interesting
+   story to a friend. Not flat, not dramatic-fake. The clone
+   will copy whatever energy you give.
+
+4. PACE: Normal speaking pace. Do not rush, do not slow down.
+
+5. ONE TAKE: Read the whole paragraph in one continuous take.
+   If you stumble, just restart cleanly.
+
+6. LENGTH: The recording should be 20-30 seconds.
+
+7. FORMAT: WAV is best. MP3 is fine. M4A also works.
+
+==========================================================
+PARAGRAPH TO READ (HINDI - DEVANAGARI)
+==========================================================
+
+नमस्कार दोस्तों, स्वागत है आपका मेरे चैनल पर। आज की कहानी
+बहुत ही दिलचस्प है, क्योंकि यह सच्ची घटनाओं पर आधारित है।
+एक छोटा सा गांव, एक अजीब सी रात, और एक ऐसा रहस्य जो आज तक
+किसी को समझ नहीं आया। तो चलिए, बिना किसी देरी के, इस सफर
+की शुरुआत करते हैं। और हां, अंत तक जरूर देखिए।
+
+==========================================================
+SAME PARAGRAPH (ROMAN / HINGLISH - if you prefer)
+==========================================================
+
+Namaskaar doston, swaagat hai aapka mere channel par. Aaj
+ki kahaani bahut hi dilchasp hai, kyunki yeh sacchi
+ghatnaaon par aadhaarit hai. Ek chhota sa gaaon, ek ajeeb
+si raat, aur ek aisa rahasya jo aaj tak kisi ko samajh
+nahi aaya. Toh chaliye, bina kisi deri ke, is safar ki
+shuruaat karte hain. Aur haan, ant tak zaroor dekhiye.
+
+==========================================================
+WHAT NEXT
+==========================================================
+
+After saving voices/my_voice.wav, just tell me "done" and
+I will run the clone + generate the new SHAITAN dub in
+your voice.
