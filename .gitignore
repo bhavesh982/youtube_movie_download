@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+
+__pycache__/
+*.pyc
+
+.venv-xtts/
+
+downloads/
+tts_outputs/
+dub_outputs/
+run_logs/
+voices/
